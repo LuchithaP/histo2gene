@@ -1,0 +1,16 @@
+# environments
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# large / generated data (download with `python -m histo2gene.data`; regenerate with embed/probe/report)
+data/
+embeddings/
+results/
+
+# Word lock files
+~$*.docx
+
+# local Claude Code state
+.claude/

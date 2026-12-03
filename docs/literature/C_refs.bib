@@ -1,0 +1,645 @@
+% Theme C: adaptation, spatial context and evaluation methodology
+% Companion to C_adaptation_context_evaluation.md. All entries verified online (Dec 2026)
+% via arXiv API, Crossref, Europe PMC or publisher/proceedings pages.
+
+% ---------- 1. Probing vs fine-tuning vs PEFT ----------
+
+@inproceedings{kumar2022finetuning,
+  title     = {Fine-Tuning can Distort Pretrained Features and Underperform Out-of-Distribution},
+  author    = {Kumar, Ananya and Raghunathan, Aditi and Jones, Robbie and Ma, Tengyu and Liang, Percy},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2022},
+  eprint    = {2202.10054},
+  archivePrefix = {arXiv},
+  url       = {https://arxiv.org/abs/2202.10054}
+}
+
+@inproceedings{hu2022lora,
+  title     = {{LoRA}: Low-Rank Adaptation of Large Language Models},
+  author    = {Hu, Edward J. and Shen, Yelong and Wallis, Phillip and Allen-Zhu, Zeyuan and Li, Yuanzhi and Wang, Shean and Wang, Lu and Chen, Weizhu},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2022},
+  eprint    = {2106.09685},
+  archivePrefix = {arXiv},
+  url       = {https://openreview.net/forum?id=nZeVKeeFYf9}
+}
+
+@misc{han2024peftsurvey,
+  title         = {Parameter-Efficient Fine-Tuning for Large Models: A Comprehensive Survey},
+  author        = {Han, Zeyu and Gao, Chao and Liu, Jinyang and Zhang, Jeff and Zhang, Sai Qian},
+  year          = {2024},
+  eprint        = {2403.14608},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/2403.14608}
+}
+
+@misc{xin2024peftvision,
+  title         = {Parameter-Efficient Fine-Tuning for Pre-Trained Vision Models: A Survey and Benchmark},
+  author        = {Xin, Yi and Yang, Jianjiang and Luo, Siqi and Du, Yuntao and Qin, Qi and Cen, Kangrui and He, Yangfan and Zhang, Zhiwei and Fu, Bin and Yang, Xiaokang and Zhai, Guangtao and Yang, Ming-Hsuan and Liu, Xiaohong},
+  year          = {2024},
+  eprint        = {2402.02242},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/2402.02242}
+}
+
+@inproceedings{dutt2024peftmedical,
+  title     = {Parameter-Efficient Fine-Tuning for Medical Image Analysis: The Missed Opportunity},
+  author    = {Dutt, Raman and Ericsson, Linus and Sanchez, Pedro and Tsaftaris, Sotirios A. and Hospedales, Timothy},
+  booktitle = {Medical Imaging with Deep Learning (MIDL)},
+  year      = {2024},
+  eprint    = {2305.08252},
+  archivePrefix = {arXiv},
+  url       = {https://arxiv.org/abs/2305.08252}
+}
+
+@misc{lee2024benchmarkingpfm,
+  title         = {Benchmarking Pathology Foundation Models: Adaptation Strategies and Scenarios},
+  author        = {Lee, Jeaung and Lim, Jeewoo and Byeon, Keunho and Kwak, Jin Tae},
+  year          = {2024},
+  eprint        = {2410.16038},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/2410.16038}
+}
+
+@article{ammeling2026mitotic,
+  title   = {Benchmarking Foundation Models for Mitotic Figure Classification},
+  author  = {Ammeling, Jonas and Ganz, Jonathan and Rosbach, Emely and Lausser, Ludwig and Bertram, Christof A. and Breininger, Katharina and Aubreville, Marc},
+  journal = {Machine Learning for Biomedical Imaging},
+  year    = {2026},
+  doi     = {10.59275/j.melba.2026-a3eb},
+  eprint  = {2508.04441},
+  archivePrefix = {arXiv}
+}
+
+@inproceedings{lee2023surgical,
+  title     = {Surgical Fine-Tuning Improves Adaptation to Distribution Shifts},
+  author    = {Lee, Yoonho and Chen, Annie S. and Tajwar, Fahim and Kumar, Ananya and Yao, Huaxiu and Liang, Percy and Finn, Chelsea},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2023},
+  eprint    = {2210.11466},
+  archivePrefix = {arXiv},
+  url       = {https://arxiv.org/abs/2210.11466}
+}
+
+@inproceedings{he2022mae,
+  title     = {Masked Autoencoders Are Scalable Vision Learners},
+  author    = {He, Kaiming and Chen, Xinlei and Xie, Saining and Li, Yanghao and Doll{\'a}r, Piotr and Girshick, Ross},
+  booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {15979--15988},
+  year      = {2022},
+  doi       = {10.1109/CVPR52688.2022.01553},
+  eprint    = {2111.06377},
+  archivePrefix = {arXiv}
+}
+
+@inproceedings{kornblith2019transfer,
+  title     = {Do Better {ImageNet} Models Transfer Better?},
+  author    = {Kornblith, Simon and Shlens, Jonathon and Le, Quoc V.},
+  booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {2656--2666},
+  year      = {2019},
+  doi       = {10.1109/CVPR.2019.00277},
+  eprint    = {1805.08974},
+  archivePrefix = {arXiv}
+}
+
+@inproceedings{kolesnikov2019revisiting,
+  title     = {Revisiting Self-Supervised Visual Representation Learning},
+  author    = {Kolesnikov, Alexander and Zhai, Xiaohua and Beyer, Lucas},
+  booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {1920--1929},
+  year      = {2019},
+  doi       = {10.1109/CVPR.2019.00202},
+  eprint    = {1901.09005},
+  archivePrefix = {arXiv}
+}
+
+@misc{alain2016probes,
+  title         = {Understanding intermediate layers using linear classifier probes},
+  author        = {Alain, Guillaume and Bengio, Yoshua},
+  year          = {2016},
+  eprint        = {1610.01644},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/1610.01644}
+}
+
+@article{neidlinger2025benchmarking,
+  title   = {Benchmarking foundation models as feature extractors for weakly supervised computational pathology},
+  author  = {Neidlinger, Peter and El Nahhas, Omar S. M. and Muti, Hannah Sophie and Lenz, Tim and Hoffmeister, Michael and others},
+  journal = {Nature Biomedical Engineering},
+  volume  = {10},
+  pages   = {1113--1123},
+  year    = {2025},
+  doi     = {10.1038/s41551-025-01516-3}
+}
+
+@inproceedings{jaume2024hest,
+  title     = {{HEST-1k}: A Dataset for Spatial Transcriptomics and Histology Image Analysis},
+  author    = {Jaume, Guillaume and Doucet, Paul and Song, Andrew H. and Lu, Ming Y. and Almagro-P{\'e}rez, Cristina and Wagner, Sophia J. and Vaidya, Anurag J. and Chen, Richard J. and Williamson, Drew F. K. and Kim, Ahrong and Mahmood, Faisal},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  pages     = {53798--53833},
+  year      = {2024},
+  doi       = {10.52202/079017-1704},
+  eprint    = {2406.16192},
+  archivePrefix = {arXiv}
+}
+
+@misc{pan2025peka,
+  title         = {Teaching pathology foundation models to accurately predict gene expression with parameter efficient knowledge transfer},
+  author        = {Pan, Shi and Chen, Jianan and Secrier, Maria},
+  year          = {2025},
+  eprint        = {2504.07061},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/2504.07061}
+}
+
+@misc{lee2026mint,
+  title         = {{MINT}: Molecularly Informed Training with Spatial Transcriptomics Supervision for Pathology Foundation Models},
+  author        = {Lee, Minsoo and Kim, Jonghyun and Yun, Juseung and Yu, Sunwoo and Jang, Jongseong},
+  year          = {2026},
+  eprint        = {2603.07895},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/2603.07895}
+}
+
+@misc{hemker2026seal,
+  title         = {Towards Spatial Transcriptomics-driven Pathology Foundation Models},
+  author        = {Hemker, Konstantin and Song, Andrew H. and Almagro-P{\'e}rez, Cristina and Jaume, Guillaume and Wagner, Sophia J. and Vaidya, Anurag and Simidjievski, Nikola and Jamnik, Mateja and Mahmood, Faisal},
+  year          = {2026},
+  eprint        = {2602.14177},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/2602.14177}
+}
+
+@misc{gindra2025hescape,
+  title         = {A Large-Scale Benchmark of Cross-Modal Learning for Histology and Gene Expression in Spatial Transcriptomics},
+  author        = {Gindra, Rushin H. and Palla, Giovanni and Nguyen, Mathias and Wagner, Sophia J. and Tran, Manuel and Theis, Fabian J. and Saur, Dieter and Crawford, Lorin and Peng, Tingying},
+  year          = {2025},
+  eprint        = {2508.01490},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/2508.01490}
+}
+
+% ---------- 2. Linear probes & regularisation ----------
+
+@article{hoerl1970ridge,
+  title   = {Ridge Regression: Biased Estimation for Nonorthogonal Problems},
+  author  = {Hoerl, Arthur E. and Kennard, Robert W.},
+  journal = {Technometrics},
+  volume  = {12},
+  number  = {1},
+  pages   = {55--67},
+  year    = {1970},
+  doi     = {10.1080/00401706.1970.10488634}
+}
+
+@article{varma2006bias,
+  title   = {Bias in error estimation when using cross-validation for model selection},
+  author  = {Varma, Sudhir and Simon, Richard},
+  journal = {BMC Bioinformatics},
+  volume  = {7},
+  pages   = {91},
+  year    = {2006},
+  doi     = {10.1186/1471-2105-7-91}
+}
+
+@article{cawley2010overfitting,
+  title   = {On Over-fitting in Model Selection and Subsequent Selection Bias in Performance Evaluation},
+  author  = {Cawley, Gavin C. and Talbot, Nicola L. C.},
+  journal = {Journal of Machine Learning Research},
+  volume  = {11},
+  pages   = {2079--2107},
+  year    = {2010},
+  url     = {https://jmlr.org/papers/v11/cawley10a.html}
+}
+
+% ---------- 3. Spatial context ----------
+
+@article{he2020stnet,
+  title   = {Integrating spatial gene expression and breast tumour morphology via deep learning},
+  author  = {He, Bryan and Bergenstr{\aa}hle, Ludvig and Stenbeck, Linnea and Abid, Abubakar and Andersson, Alma and Borg, {\AA}ke and Maaskola, Jonas and Lundeberg, Joakim and Zou, James},
+  journal = {Nature Biomedical Engineering},
+  volume  = {4},
+  number  = {8},
+  pages   = {827--834},
+  year    = {2020},
+  doi     = {10.1038/s41551-020-0578-x}
+}
+
+@misc{pang2021histogene,
+  title  = {Leveraging information in spatial transcriptomics to predict super-resolution gene expression from histology images in tumors},
+  author = {Pang, Minxing and Su, Kenong and Li, Mingyao},
+  year   = {2021},
+  howpublished = {bioRxiv},
+  doi    = {10.1101/2021.11.28.470212}
+}
+
+@article{zeng2022hist2st,
+  title   = {Spatial transcriptomics prediction from histology jointly through Transformer and graph neural networks},
+  author  = {Zeng, Yuansong and Wei, Zhuoyi and Yu, Weijiang and Yin, Rui and Yuan, Yuchen and Li, Bingling and Tang, Zhonghui and Lu, Yutong and Yang, Yuedong},
+  journal = {Briefings in Bioinformatics},
+  volume  = {23},
+  number  = {5},
+  pages   = {bbac297},
+  year    = {2022},
+  doi     = {10.1093/bib/bbac297}
+}
+
+@inproceedings{yang2023egn,
+  title     = {Exemplar Guided Deep Neural Network for Spatial Transcriptomics Analysis of Gene Expression Prediction},
+  author    = {Yang, Yan and Hossain, Md Zakir and Stone, Eric A. and Rahman, Shafin},
+  booktitle = {Proceedings of the IEEE/CVF Winter Conference on Applications of Computer Vision (WACV)},
+  pages     = {5028--5037},
+  year      = {2023},
+  doi       = {10.1109/WACV56688.2023.00501},
+  eprint    = {2210.16721},
+  archivePrefix = {arXiv}
+}
+
+@inproceedings{xie2023bleep,
+  title     = {Spatially Resolved Gene Expression Prediction from {H\&E} Histology Images via Bi-modal Contrastive Learning},
+  author    = {Xie, Ronald and Pang, Kuan and Chung, Sai W. and Perciani, Catia T. and MacParland, Sonya A. and Wang, Bo and Bader, Gary D.},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2023},
+  eprint    = {2306.01859},
+  archivePrefix = {arXiv},
+  url       = {https://arxiv.org/abs/2306.01859}
+}
+
+@inproceedings{mejia2023sepal,
+  title     = {{SEPAL}: Spatial Gene Expression Prediction from Local Graphs},
+  author    = {Mejia, Gabriel and C{\'a}rdenas, Paula and Ruiz, Daniela and Castillo, Angela and Arbel{\'a}ez, Pablo},
+  booktitle = {Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV) Workshops},
+  pages     = {2294--2303},
+  year      = {2023},
+  eprint    = {2309.01036},
+  archivePrefix = {arXiv}
+}
+
+@article{song2024asgnn,
+  title   = {Predicting spatially resolved gene expression via tissue morphology using adaptive spatial {GNNs}},
+  author  = {Song, Tianci and Cosatto, Eric and Wang, Gaoyuan and Kuang, Rui and Gerstein, Mark and Min, Martin Renqiang and Warrell, Jonathan},
+  journal = {Bioinformatics},
+  volume  = {40},
+  number  = {Supplement_2},
+  pages   = {ii111--ii119},
+  year    = {2024},
+  doi     = {10.1093/bioinformatics/btae383}
+}
+
+@inproceedings{chung2024triplex,
+  title     = {Accurate Spatial Gene Expression Prediction by Integrating Multi-Resolution Features},
+  author    = {Chung, Youngmin and Ha, Ji Hun and Im, Kyeong Chan and Lee, Joo Sang},
+  booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {11591--11600},
+  year      = {2024},
+  eprint    = {2403.07592},
+  archivePrefix = {arXiv}
+}
+
+@article{zhang2024istar,
+  title   = {Inferring super-resolution tissue architecture by integrating spatial transcriptomics with histology},
+  author  = {Zhang, Daiwei and Schroeder, Amelia and Yan, Hanying and Yang, Haochen and Hu, Jian and Lee, Michelle Y. Y. and others},
+  journal = {Nature Biotechnology},
+  volume  = {42},
+  number  = {9},
+  pages   = {1372--1377},
+  year    = {2024},
+  doi     = {10.1038/s41587-023-02019-9}
+}
+
+@article{schmauch2020he2rna,
+  title   = {A deep learning model to predict {RNA-Seq} expression of tumours from whole slide images},
+  author  = {Schmauch, Beno{\^\i}t and Romagnoni, Alberto and Pronier, Elodie and Saillard, Charlie and Maill{\'e}, Pascale and others},
+  journal = {Nature Communications},
+  volume  = {11},
+  pages   = {3877},
+  year    = {2020},
+  doi     = {10.1038/s41467-020-17678-4}
+}
+
+@article{wang2025benchmarking,
+  title   = {Benchmarking the translational potential of spatial gene expression prediction from histology},
+  author  = {Wang, Chuhan and Chan, Adam S. and Fu, Xiaohang and Ghazanfar, Shila and Kim, Jinman and Patrick, Ellis and Yang, Jean Y. H.},
+  journal = {Nature Communications},
+  volume  = {16},
+  pages   = {1544},
+  year    = {2025},
+  doi     = {10.1038/s41467-025-56618-y}
+}
+
+@article{armingol2021cellcell,
+  title   = {Deciphering cell--cell interactions and communication from gene expression},
+  author  = {Armingol, Erick and Officer, Adam and Harismendy, Olivier and Lewis, Nathan E.},
+  journal = {Nature Reviews Genetics},
+  volume  = {22},
+  number  = {2},
+  pages   = {71--88},
+  year    = {2021},
+  doi     = {10.1038/s41576-020-00292-x}
+}
+
+@misc{osta_visium,
+  title        = {Orchestrating Spatial Transcriptomics Analysis with {Bioconductor}: Introduction (sequencing-based spatial transcriptomics / 10x Genomics Visium)},
+  howpublished = {Bioconductor online book},
+  url          = {https://bioconductor.org/books/release/OSTA/pages/seq-introduction.html},
+  note         = {Accessed December 2026. Visium spots 55 um diameter, 100 um centre-to-centre, hexagonal grid}
+}
+
+@article{roberts2017cv,
+  title   = {Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure},
+  author  = {Roberts, David R. and Bahn, Volker and Ciuti, Simone and Boyce, Mark S. and Elith, Jane and others},
+  journal = {Ecography},
+  volume  = {40},
+  number  = {8},
+  pages   = {913--929},
+  year    = {2017},
+  doi     = {10.1111/ecog.02881}
+}
+
+@article{ploton2020spatial,
+  title   = {Spatial validation reveals poor predictive performance of large-scale ecological mapping models},
+  author  = {Ploton, Pierre and Mortier, Fr{\'e}d{\'e}ric and R{\'e}jou-M{\'e}chain, Maxime and Barbier, Nicolas and Picard, Nicolas and others},
+  journal = {Nature Communications},
+  volume  = {11},
+  pages   = {4540},
+  year    = {2020},
+  doi     = {10.1038/s41467-020-18321-y}
+}
+
+@article{wadoux2021spatialcv,
+  title   = {Spatial cross-validation is not the right way to evaluate map accuracy},
+  author  = {Wadoux, Alexandre M. J.-C. and Heuvelink, Gerard B. M. and de Bruin, Sytze and Brus, Dick J.},
+  journal = {Ecological Modelling},
+  volume  = {457},
+  pages   = {109692},
+  year    = {2021},
+  doi     = {10.1016/j.ecolmodel.2021.109692}
+}
+
+% ---------- 4. Evaluation pitfalls & statistics ----------
+
+@misc{dip2026leakage,
+  title        = {Measuring What Histology Can Predict: Leakage-Stratified Evaluation for Spatial Transcriptomics},
+  author       = {Dip, Sajib Acharjee and Zhang, Liqing},
+  year         = {2026},
+  howpublished = {NeurIPS 2026 Workshop: Agentic AI for Biological Discovery (poster)},
+  url          = {https://neurips.cc/virtual/2026/172559},
+  note         = {OpenReview id mkRl0rIn01}
+}
+
+@inproceedings{bussola2021tiles,
+  title     = {{AI} Slipping on Tiles: Data Leakage in Digital Pathology},
+  author    = {Bussola, Nicole and Marcolini, Alessia and Maggio, Valerio and Jurman, Giuseppe and Furlanello, Cesare},
+  booktitle = {Pattern Recognition. ICPR International Workshops and Challenges},
+  series    = {Lecture Notes in Computer Science},
+  pages     = {167--182},
+  year      = {2021},
+  publisher = {Springer},
+  doi       = {10.1007/978-3-030-68763-2_13},
+  eprint    = {1909.06539},
+  archivePrefix = {arXiv}
+}
+
+@article{kapoor2023leakage,
+  title   = {Leakage and the reproducibility crisis in machine-learning-based science},
+  author  = {Kapoor, Sayash and Narayanan, Arvind},
+  journal = {Patterns},
+  volume  = {4},
+  number  = {9},
+  pages   = {100804},
+  year    = {2023},
+  doi     = {10.1016/j.patter.2023.100804}
+}
+
+@article{howard2021site,
+  title   = {The impact of site-specific digital histology signatures on deep learning model accuracy and bias},
+  author  = {Howard, Frederick M. and Dolezal, James and Kochanny, Sara and Schulte, Jefree and Chen, Heather and others},
+  journal = {Nature Communications},
+  volume  = {12},
+  pages   = {4423},
+  year    = {2021},
+  doi     = {10.1038/s41467-021-24698-1}
+}
+
+@article{bhuva2024librarysize,
+  title   = {Library size confounds biology in spatial transcriptomics data},
+  author  = {Bhuva, Dharmesh D. and Tan, Chin Wee and Salim, Agus and Marceaux, Claire and Pickering, Marie A. and others},
+  journal = {Genome Biology},
+  volume  = {25},
+  pages   = {99},
+  year    = {2024},
+  doi     = {10.1186/s13059-024-03241-7}
+}
+
+@article{ahlmanneltze2023transformations,
+  title   = {Comparison of transformations for single-cell {RNA-seq} data},
+  author  = {Ahlmann-Eltze, Constantin and Huber, Wolfgang},
+  journal = {Nature Methods},
+  volume  = {20},
+  number  = {5},
+  pages   = {665--672},
+  year    = {2023},
+  doi     = {10.1038/s41592-023-01814-1}
+}
+
+@misc{mejia2024spared,
+  title         = {{SpaRED} benchmark: Enhancing Gene Expression Prediction from Histology Images with Spatial Transcriptomics Completion},
+  author        = {Mejia, Gabriel and Ruiz, Daniela and C{\'a}rdenas, Paula and Manrique, Leonardo and Vega, Daniela and Arbel{\'a}ez, Pablo},
+  year          = {2024},
+  eprint        = {2407.13027},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/2407.13027}
+}
+
+@article{dietterich1998tests,
+  title   = {Approximate Statistical Tests for Comparing Supervised Classification Learning Algorithms},
+  author  = {Dietterich, Thomas G.},
+  journal = {Neural Computation},
+  volume  = {10},
+  number  = {7},
+  pages   = {1895--1923},
+  year    = {1998},
+  doi     = {10.1162/089976698300017197}
+}
+
+@article{nadeau2003inference,
+  title   = {Inference for the Generalization Error},
+  author  = {Nadeau, Claude and Bengio, Yoshua},
+  journal = {Machine Learning},
+  volume  = {52},
+  number  = {3},
+  pages   = {239--281},
+  year    = {2003},
+  doi     = {10.1023/A:1024068626366}
+}
+
+@inproceedings{bouckaert2004replicability,
+  title     = {Evaluating the Replicability of Significance Tests for Comparing Learning Algorithms},
+  author    = {Bouckaert, Remco R. and Frank, Eibe},
+  booktitle = {Advances in Knowledge Discovery and Data Mining (PAKDD 2004)},
+  series    = {Lecture Notes in Computer Science},
+  pages     = {3--12},
+  year      = {2004},
+  publisher = {Springer},
+  doi       = {10.1007/978-3-540-24775-3_3}
+}
+
+@article{demsar2006statistical,
+  title   = {Statistical Comparisons of Classifiers over Multiple Data Sets},
+  author  = {Dem{\v{s}}ar, Janez},
+  journal = {Journal of Machine Learning Research},
+  volume  = {7},
+  pages   = {1--30},
+  year    = {2006},
+  url     = {https://jmlr.org/papers/v7/demsar06a.html}
+}
+
+@article{benjamini1995fdr,
+  title   = {Controlling the False Discovery Rate: A Practical and Powerful Approach to Multiple Testing},
+  author  = {Benjamini, Yoav and Hochberg, Yosef},
+  journal = {Journal of the Royal Statistical Society: Series B (Methodological)},
+  volume  = {57},
+  number  = {1},
+  pages   = {289--300},
+  year    = {1995},
+  doi     = {10.1111/j.2517-6161.1995.tb02031.x}
+}
+
+@book{efron1993bootstrap,
+  title     = {An Introduction to the Bootstrap},
+  author    = {Efron, Bradley and Tibshirani, Robert J.},
+  publisher = {Chapman \& Hall/CRC},
+  year      = {1993},
+  doi       = {10.1007/978-1-4899-4541-9}
+}
+
+@misc{bouthillier2021variance,
+  title         = {Accounting for Variance in Machine Learning Benchmarks},
+  author        = {Bouthillier, Xavier and Delaunay, Pierre and Bronzi, Mirko and Trofimov, Assya and Nichyporuk, Brennan and Szeto, Justin and others},
+  year          = {2021},
+  eprint        = {2103.03098},
+  archivePrefix = {arXiv},
+  note          = {Submitted to MLSys 2021},
+  url           = {https://arxiv.org/abs/2103.03098}
+}
+
+@article{zou2007correlations,
+  title   = {Toward using confidence intervals to compare correlations},
+  author  = {Zou, Guang Yong},
+  journal = {Psychological Methods},
+  volume  = {12},
+  number  = {4},
+  pages   = {399--413},
+  year    = {2007},
+  doi     = {10.1037/1082-989X.12.4.399}
+}
+
+% ---------- 5. Augmentation & stain variability ----------
+
+@article{tellez2019quantifying,
+  title   = {Quantifying the effects of data augmentation and stain color normalization in convolutional neural networks for computational pathology},
+  author  = {Tellez, David and Litjens, Geert and B{\'a}ndi, P{\'e}ter and Bulten, Wouter and Bokhorst, John-Melle and Ciompi, Francesco and van der Laak, Jeroen},
+  journal = {Medical Image Analysis},
+  volume  = {58},
+  pages   = {101544},
+  year    = {2019},
+  doi     = {10.1016/j.media.2019.101544},
+  eprint  = {1902.06543},
+  archivePrefix = {arXiv}
+}
+
+@article{tellez2018mitosis,
+  title   = {Whole-Slide Mitosis Detection in {H\&E} Breast Histology Using {PHH3} as a Reference to Train Distilled Stain-Invariant Convolutional Networks},
+  author  = {Tellez, David and Balkenhol, Maschenka and Otte-H{\"o}ller, Irene and van de Loo, Rob and Vogels, Rob and others},
+  journal = {IEEE Transactions on Medical Imaging},
+  volume  = {37},
+  number  = {9},
+  pages   = {2126--2136},
+  year    = {2018},
+  doi     = {10.1109/TMI.2018.2820199}
+}
+
+@inproceedings{macenko2009normalizing,
+  title     = {A method for normalizing histology slides for quantitative analysis},
+  author    = {Macenko, Marc and Niethammer, Marc and Marron, J. S. and Borland, David and Woosley, John T. and others},
+  booktitle = {IEEE International Symposium on Biomedical Imaging: From Nano to Macro (ISBI)},
+  pages     = {1107--1110},
+  year      = {2009},
+  doi       = {10.1109/ISBI.2009.5193250}
+}
+
+@article{reinhard2001color,
+  title   = {Color transfer between images},
+  author  = {Reinhard, Erik and Adhikhmin, Michael and Gooch, Bruce and Shirley, Peter},
+  journal = {IEEE Computer Graphics and Applications},
+  volume  = {21},
+  number  = {4},
+  pages   = {34--41},
+  year    = {2001},
+  doi     = {10.1109/38.946629}
+}
+
+@article{vahadane2016structure,
+  title   = {Structure-Preserving Color Normalization and Sparse Stain Separation for Histological Images},
+  author  = {Vahadane, Abhishek and Peng, Tingying and Sethi, Amit and Albarqouni, Shadi and Wang, Lichao and others},
+  journal = {IEEE Transactions on Medical Imaging},
+  volume  = {35},
+  number  = {8},
+  pages   = {1962--1971},
+  year    = {2016},
+  doi     = {10.1109/TMI.2016.2529665}
+}
+
+@article{faryna2024autoaug,
+  title   = {Automatic data augmentation to improve generalization of deep learning in {H\&E} stained histopathology},
+  author  = {Faryna, Khrystyna and van der Laak, Jeroen and Litjens, Geert},
+  journal = {Computers in Biology and Medicine},
+  volume  = {170},
+  pages   = {108018},
+  year    = {2024},
+  doi     = {10.1016/j.compbiomed.2024.108018}
+}
+
+@article{stacke2021domainshift,
+  title   = {Measuring Domain Shift for Deep Learning in Histopathology},
+  author  = {Stacke, Karin and Eilertsen, Gabriel and Unger, Jonas and Lundstr{\"o}m, Claes},
+  journal = {IEEE Journal of Biomedical and Health Informatics},
+  volume  = {25},
+  number  = {2},
+  pages   = {325--336},
+  year    = {2021},
+  doi     = {10.1109/JBHI.2020.3032060}
+}
+
+@inproceedings{veeling2018rotation,
+  title     = {Rotation Equivariant {CNNs} for Digital Pathology},
+  author    = {Veeling, Bastiaan S. and Linmans, Jasper and Winkens, Jim and Cohen, Taco and Welling, Max},
+  booktitle = {Medical Image Computing and Computer Assisted Intervention -- MICCAI 2018},
+  series    = {Lecture Notes in Computer Science},
+  pages     = {210--218},
+  year      = {2018},
+  publisher = {Springer},
+  doi       = {10.1007/978-3-030-00934-2_24},
+  eprint    = {1806.03962},
+  archivePrefix = {arXiv}
+}
+
+@misc{dejong2025unrobust,
+  title         = {Current Pathology Foundation Models are unrobust to Medical Center Differences},
+  author        = {de Jong, Edwin D. and Marcus, Eric and Teuwen, Jonas},
+  year          = {2025},
+  eprint        = {2501.18055},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/2501.18055}
+}
+
+@misc{komen2024batch,
+  title         = {Do Histopathological Foundation Models Eliminate Batch Effects? A Comparative Study},
+  author        = {K{\"o}men, Jonah and Marienwald, Hannah and Dippel, Jonas and Hense, Julius},
+  year          = {2024},
+  eprint        = {2411.05489},
+  archivePrefix = {arXiv},
+  note          = {AIM-FM Workshop at NeurIPS 2024},
+  url           = {https://arxiv.org/abs/2411.05489}
+}
