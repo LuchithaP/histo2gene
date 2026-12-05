@@ -58,8 +58,45 @@ Every citation verified (DOI / arXiv / venue), nothing cited from memory alone.
   - [x] `metrics.py`: Pearson (pooled + per slide), Spearman, z-space MSE, prediction/true variance ratio
   - [x] `stats.py` + `report.py`: patient-cluster bootstrap, Nadeau–Bengio t-test, BH-FDR, Wilcoxon across tasks, Friedman + Nemenyi CD, hest-vs-ridgecv rank agreement
   - [ ] Optional, not done: test-time augmentation for the frozen probe; early-layer LoRA ablation; site-identity probe before/after fine-tuning
-- [ ] 2.3 Encoder and task selection under the compute budget (**note:** the current `.venv` has CPU-only PyTorch; foundation-model embedding and LoRA need a GPU — decide on Colab/Kaggle/university cluster)
+- [ ] 2.3 Encoder and task selection under the compute budget (**decided:** local laptop RTX 4050, 6 GB; the `.venv` needs a CUDA build of PyTorch, see *Local GPU setup* below; Colab/Kaggle remain a fallback for long fine-tuning runs)
 - [ ] 2.4 Gated model access (UNI, UNI2-h, Virchow2, H-optimus) — accept licences, set `HF_TOKEN`
+
+## Notebooks (Phases 3–5)
+
+Run in order; each one is resumable (finished runs are skipped) and downloads only the dataset files that are missing (`data.ensure_tasks`). Dependencies: `requirements.txt`.
+
+### Local GPU setup (RTX 4050, 6 GB)
+
+1. Install a CUDA build of PyTorch into the project's `.venv` (the current one is CPU-only). Check the exact command for your driver at https://pytorch.org/get-started/locally/ (Stable, Windows, Pip, CUDA); for PyTorch 2.15 it is of the form
+
+   ```
+   .venv\Scripts\python -m pip install --force-reinstall torch torchvision --index-url https://download.pytorch.org/whl/cu132
+   ```
+
+2. Run the GPU check cell of notebook 01: it should print `NVIDIA GeForce RTX 4050 Laptop GPU | ~6 GB`. Plug the laptop in and use a performance power mode, otherwise the GPU throttles.
+
+How 6 GB is made to fit (`src/histo2gene/gpu.py`):
+
+- **bf16 weight storage.** Linear/Conv weights are stored in bf16 on CUDA. Every forward pass already runs under bf16 autocast, which rounds those weights to bf16 before multiplying, so the numbers are the same as with fp32 weights; norms, position embeddings and layer-scale stay fp32. This halves weight memory (H-optimus ViT-g: 4.5 GB → 2.2 GB).
+- **Out-of-memory backoff.** Embedding and evaluation batches that do not fit are retried in halves; the smaller size is kept.
+- **Fine-tuning:** gradient checkpointing in the backbone, and each batch of 64 spots is split into micro-batches whose gradients are accumulated (the same optimisation as batch 64). The micro-batch size is found automatically.
+
+Checkpoints and resuming:
+
+| Step | Unit that is saved | Where | After an interruption |
+|---|---|---|---|
+| Download | one file | `data/hest-bench/` | rerun: present files are skipped, partial files resume |
+| Embeddings (02) | one sample | `embeddings/<TASK>/<encoder>/<sample>.h5` (written as `.tmp`, renamed when complete) | rerun: finished samples are skipped |
+| Probes (03) | one variant | `results/probe/.../summary.json` | rerun: finished variants are skipped |
+| Fine-tuning (04) | one **epoch** | `results/finetune/.../fold<k>/checkpoint.pt` | rerun: finished folds are skipped, an unfinished fold resumes after its last epoch with the same batches and augmentations |
+
+| Notebook | Phase | Hardware |
+|---|---|---|
+| `notebooks/01_data_and_smoke_test.ipynb` | 3.0–3.2: GPU check, task check, download, data summary, `debug_vit` smoke test | CPU or GPU |
+| `notebooks/02_embeddings.ipynb` | 3.3: model access check, embeddings for all tasks × encoders | GPU |
+| `notebooks/03_probes.ipynb` | 3.3, 4.1, 4.2: HEST probe (RQ1), tuned ridge (RQ2), context and controls (RQ3), baselines | CPU |
+| `notebooks/04_finetune.ipynb` | 4.3: pilot timing, LoRA main runs, ablations (RQ4) | GPU |
+| `notebooks/05_report.ipynb` | 5.1–5.2: tables, statistics, figures | CPU |
 
 ## Phase 3 — Data and reproduction (RQ1)  `[ ]`
 

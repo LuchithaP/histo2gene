@@ -1,0 +1,21 @@
+# histo2gene: Python >= 3.10
+# On Colab/Kaggle torch and torchvision are already installed with CUDA; pip keeps them.
+# Locally (RTX 4050), install a CUDA build of torch first, e.g. for PyTorch 2.15:
+#   pip install --force-reinstall torch torchvision --index-url https://download.pytorch.org/whl/cu132
+# (check https://pytorch.org/get-started/locally/ for your driver). A plain `pip install torch` gives a CPU-only build on Windows.
+torch>=2.1
+torchvision>=0.16
+timm>=1.0.9
+transformers>=4.40
+peft>=0.10
+huggingface_hub>=0.23
+h5py
+anndata
+numpy
+scipy
+pandas
+scikit-learn>=1.3
+matplotlib>=3.5
+tqdm
+pillow
+pytest

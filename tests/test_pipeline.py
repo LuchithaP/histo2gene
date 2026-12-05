@@ -22,7 +22,7 @@ import torch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from histo2gene import data, embed, encoders, finetune, metrics, probe, report, stats  # noqa: E402
+from histo2gene import data, embed, encoders, finetune, gpu, metrics, probe, report, stats  # noqa: E402
 
 N_GENES, N_TARGET = 60, 50
 SAMPLES = {"S1a": "P1", "S1b": "P1", "S2": "P2", "S3": "P3"}
@@ -240,3 +240,77 @@ def test_lpft_head_reproduces_ridge(task):
     mu, sd = f.mean(0), f.std(0) + 1e-6
     w, b = probe.ridge_coef((f - mu) / sd, y, info["head_alpha"])
     assert np.allclose(p, ((f - mu) / sd) @ w + b, atol=1e-3)
+
+
+# --------------------------------------------------------------------------- GPU helpers, resuming, downloads
+def test_missing_files(task, tmp_path):
+    import shutil
+
+    assert data.missing_files(task, "SYN") == []
+    shutil.copytree(task / "SYN", tmp_path / "SYN")
+    (tmp_path / "SYN" / "adata" / "S2.h5ad").unlink()
+    assert data.missing_files(tmp_path, "SYN") == ["adata/S2.h5ad"]
+    (tmp_path / "SYN" / "patches" / "S3.h5").unlink()
+    assert data.missing_files(tmp_path, "SYN", include_patches=False) == ["adata/S2.h5ad"]
+    assert data.missing_files(tmp_path, "NOPE") == ["splits/"]
+
+
+def test_forward_chunked_shrinks_on_oom():
+    calls = []
+
+    def fn(x):
+        calls.append(len(x))
+        if len(x) > 4:
+            raise RuntimeError("CUDA out of memory (simulated)")
+        return x * 2
+
+    x = torch.arange(10.0).view(10, 1)
+    out, chunk = gpu.forward_chunked(fn, x, 16)
+    assert chunk == 4 and torch.equal(out, x * 2)
+    with pytest.raises(RuntimeError, match="other"):
+        gpu.forward_chunked(lambda t: (_ for _ in ()).throw(RuntimeError("other error")), x, 4)
+
+
+def test_fast_io_matches_pil_path(task):
+    enc = encoders.build_encoder("debug_vit")
+    h5 = task / "SYN" / "patches" / "S2.h5"
+    cpu = torch.device("cpu")
+    fast = embed.embed_patches(enc, h5, cpu, batch_size=16, num_workers=0, fast_io=True)
+    slow = embed.embed_patches(enc, h5, cpu, batch_size=16, num_workers=0, fast_io=False)
+    assert fast.shape == slow.shape and np.allclose(fast, slow, atol=1e-5)
+
+
+class _Interrupt(Exception):
+    pass
+
+
+def test_finetune_resumes_from_checkpoint(task, tmp_path, monkeypatch):
+    """A fold interrupted after epoch 0 and rerun gives the same result as an uninterrupted fold."""
+    def args(root):
+        return Namespace(data_root=str(task), results_root=str(root), device="cpu", epochs=2, batch_size=8,
+                         max_steps_per_epoch=2, lr=1e-3, lr_head=1e-3, weight_decay=1e-4, lora_r=4, lora_alpha=8,
+                         lora_dropout=0.0, head_init="ridge", lpft_max_spots=200, color_aug="hed", num_workers=0,
+                         seed=1, save_adapter=False, micro_batch_size=4)   # 4 x 2 accumulation steps
+    full = finetune.run_fold("SYN", "debug_vit", 0, args(tmp_path / "full"), seed=1)
+
+    real_save = gpu.save_atomic
+
+    def save_then_stop(obj, path):
+        real_save(obj, path)
+        raise _Interrupt
+
+    monkeypatch.setattr(gpu, "save_atomic", save_then_stop)
+    with pytest.raises(_Interrupt):
+        finetune.run_fold("SYN", "debug_vit", 0, args(tmp_path / "cut"), seed=1)
+    fold_dir = tmp_path / "cut" / "SYN" / "debug_vit" / "lora_r4_ridge_hed" / "seed1" / "fold0"
+    assert (fold_dir / "checkpoint.pt").exists() and not (fold_dir / "summary.json").exists()
+
+    monkeypatch.setattr(gpu, "save_atomic", real_save)
+    resumed = finetune.run_fold("SYN", "debug_vit", 0, args(tmp_path / "cut"), seed=1)
+    assert not (fold_dir / "checkpoint.pt").exists()
+    assert len(pd.read_csv(fold_dir / "history.csv")) == 3          # epochs -1, 0, 1
+    for k in ("best_val_pearson", "test_pearson_head", "test_pearson_probe"):
+        assert np.isclose(full[k], resumed[k], atol=1e-5), k
+    # a finished fold is skipped and returns its saved summary
+    assert finetune.run_fold("SYN", "debug_vit", 0, args(tmp_path / "cut"), seed=1) == json.loads(
+        (fold_dir / "summary.json").read_text())

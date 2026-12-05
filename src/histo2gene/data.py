@@ -44,6 +44,45 @@ def download_tasks(root: str | Path, tasks: list[str], include_patches: bool = T
     snapshot_download(repo_id=HF_REPO, repo_type="dataset", local_dir=str(root), allow_patterns=patterns)
 
 
+def missing_files(root: str | Path, task: str, include_patches: bool = True) -> list[str]:
+    """Files of a task that are not on disk yet (paths relative to the task folder).
+
+    Checks the splits, the gene list, and every expression (and patch) file the splits refer to.
+    Hugging Face writes each file under a temporary name and renames it when complete, so a file
+    that exists is a whole file.
+    """
+    d = Path(root) / task
+    if not list((d / "splits").glob("train_*.csv")):
+        return ["splits/"]
+    need = ["var_50genes.json"]
+    for _, r in list_samples(d).iterrows():
+        need.append(r.expr_path)
+        if include_patches:
+            need.append(r.patches_path)
+    return [p for p in need if not (d / p).exists()]
+
+
+def ensure_tasks(root: str | Path, tasks: list[str], include_patches: bool = True) -> None:
+    """Download only the tasks that are incomplete on disk; does nothing (and needs no internet)
+    when everything is already there. Safe to call at the top of every notebook."""
+    todo = {}
+    for t in tasks:
+        miss = missing_files(root, t, include_patches)
+        print(f"  {t:10s} {'ok' if not miss else f'missing {len(miss)} file(s), e.g. {miss[0]}'}")
+        if miss:
+            todo[t] = miss
+    if not todo:
+        print(f"all {len(tasks)} task(s) present in {root}")
+        return
+    print(f"downloading {sorted(todo)} from {HF_REPO} (resumes; files already present are skipped) ...")
+    download_tasks(root, list(todo), include_patches=include_patches)
+    still = {t: missing_files(root, t, include_patches) for t in todo}
+    still = {t: m for t, m in still.items() if m}
+    if still:
+        raise FileNotFoundError(f"still missing after download: { {t: m[:3] for t, m in still.items()} }")
+    print("download complete")
+
+
 # --------------------------------------------------------------------------- splits / genes
 def list_folds(task_dir: str | Path) -> list[int]:
     split_dir = Path(task_dir) / "splits"
@@ -223,7 +262,7 @@ def main() -> None:
     p.add_argument("--no-patches", action="store_true", help="Only splits, gene lists and expression")
     a = p.parse_args()
     tasks = TASKS if a.tasks == ["all"] else a.tasks
-    download_tasks(a.root, tasks, include_patches=not a.no_patches)
+    ensure_tasks(a.root, tasks, include_patches=not a.no_patches)
     for t in tasks:
         d = Path(a.root) / t
         print(f"{t}: {len(list_samples(d))} samples, {len(list_folds(d))} folds")

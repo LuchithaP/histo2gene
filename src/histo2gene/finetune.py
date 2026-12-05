@@ -18,6 +18,19 @@ For each HEST fold and each seed:
 
 Run several seeds (--seeds 1 2 3, the default): seed variance can flip conclusions (Bouthillier 2021).
 
+Small GPUs (tested design target: 6 GB laptop RTX 4050):
+  * frozen Linear/Conv weights are stored in bf16 (same numbers under bf16 autocast; LoRA stays fp32),
+  * gradient checkpointing in the backbone (--grad-checkpointing, on by default on CUDA),
+  * each batch of --batch-size spots is split into micro-batches whose gradients are accumulated, so
+    the optimisation is the same as with the full batch; --micro-batch-size 0 (default) finds the
+    largest micro-batch that fits and halves it again if a later step runs out of memory.
+
+Checkpoints: after every epoch the run state (LoRA + head, optimiser, scheduler, best state, history)
+is saved to .../fold<k>/checkpoint.pt. Rerunning the same command resumes after the last finished
+epoch; the sampler and augmentation RNG are reseeded per epoch, so a resumed run follows the same
+path as an uninterrupted one. A fold whose summary.json exists is skipped. The checkpoint is deleted
+when the fold finishes.
+
 Output: <results_root>/<task>/<encoder>/<tag>/seed<s>/fold<k>/{per_gene.csv, history.csv, summary.json}
         and <results_root>/<task>/<encoder>/<tag>/summary.json aggregated over seeds and folds,
         where tag = lora_r<r>_<head-init>_<color-aug>.
@@ -39,6 +52,7 @@ import torch
 import torch.nn as nn
 from torch.utils.data import ConcatDataset, DataLoader, Dataset, RandomSampler, Subset
 
+from . import gpu
 from .data import PatchDataset, list_folds, load_expression, load_genes, load_split, patient_groups, read_patch_meta
 from .embed import pick_device
 from .encoders import Encoder, build_encoder
@@ -46,6 +60,17 @@ from .metrics import METRICS, all_metrics, pearson_per_gene
 from .probe import fit_predict_hest, ridge_coef, ridge_path
 
 HEAD_ALPHAS = tuple(np.logspace(-2, 5, 15))
+
+# Settings that change the training trajectory. A checkpoint is only resumed if these match.
+FINGERPRINT_KEYS = ("epochs", "batch_size", "max_steps_per_epoch", "lr", "lr_head", "weight_decay", "lora_r",
+                    "lora_alpha", "lora_dropout", "head_init", "lpft_max_spots", "color_aug")
+
+# Defaults for options added after the original CLI, so older argument namespaces keep working.
+GPU_DEFAULTS = dict(micro_batch_size=0, grad_checkpointing=None, weight_dtype="auto", resume=True)
+
+
+def _opt(a, name):
+    return getattr(a, name, GPU_DEFAULTS[name])
 
 
 # --------------------------------------------------------------------------- data
@@ -117,17 +142,52 @@ def trainable_state(model: nn.Module) -> dict:
 def predict(model: nn.Module, loader: DataLoader, device, return_features: bool = False):
     model.eval()
     preds, feats, ys = [], [], []
-    for x, y in loader:
-        x = x.to(device, non_blocking=True)
+    n_out = model.head[1].out_features
+    chunk = loader.batch_size or 1
+
+    def fwd(x):
         with torch.autocast(device.type, dtype=torch.bfloat16, enabled=device.type == "cuda"):
             f = model.backbone(x)
             p = model.head(f)
-        preds.append(p.float().cpu().numpy())
+        return torch.cat([p.float(), f.float()], dim=1)
+
+    for x, y in loader:
+        x = x.to(device, non_blocking=True)
+        pf, chunk = gpu.forward_chunked(fwd, x, chunk)   # smaller chunks on out-of-memory
+        preds.append(pf[:, :n_out].cpu().numpy())
         ys.append(y.numpy())
         if return_features:
-            feats.append(f.float().cpu().numpy())
+            feats.append(pf[:, n_out:].cpu().numpy())
     out = (np.concatenate(preds), np.concatenate(ys))
     return out + (np.concatenate(feats),) if return_features else out
+
+
+def find_micro_batch(model: nn.Module, params: list, device, start: int) -> int:
+    """Largest micro-batch (start, start/2, ...) for which one forward+backward fits in GPU memory."""
+    if device.type != "cuda":
+        return start
+    m = start
+    model.train()
+    while True:
+        try:
+            x = torch.randn(m, 3, 224, 224, device=device)
+            with torch.autocast("cuda", dtype=torch.bfloat16):
+                loss = model(x).float().pow(2).mean()
+            loss.backward()
+            return m
+        except RuntimeError as e:
+            if not gpu.is_oom(e) or m == 1:
+                raise
+            m = max(1, m // 2)
+        finally:
+            for p in params:
+                p.grad = None
+            x = loss = None
+            gpu.free()
+
+
+def _fingerprint(a) -> dict:
+    return {k: getattr(a, k) for k in FINGERPRINT_KEYS}
 
 
 def _subsample(ds, max_n: int, seed: int):
@@ -159,6 +219,11 @@ def init_head_from_ridge(model: Regressor, fit_ds, val_ds, device, a, seed: int)
 # --------------------------------------------------------------------------- one fold, one seed
 def run_fold(task: str, encoder_name: str, fold: int, a, seed: int | None = None) -> dict:
     seed = a.seed if seed is None else seed
+    out_dir = Path(a.results_root) / task / encoder_name / run_tag(a) / f"seed{seed}" / f"fold{fold}"
+    if _opt(a, "resume") and (out_dir / "summary.json").exists():
+        print(f"[finetune] {task}/{encoder_name} fold {fold} seed {seed}: already done, skipped")
+        return json.loads((out_dir / "summary.json").read_text())
+    ckpt_path = out_dir / "checkpoint.pt"
     task_dir = Path(a.data_root) / task
     genes = load_genes(task_dir)
     device = pick_device(a.device)
@@ -175,10 +240,27 @@ def run_fold(task: str, encoder_name: str, fold: int, a, seed: int | None = None
     z = {s: (y - mu) / sd for s, y in targets.items()}
 
     encoder = build_encoder(encoder_name)
+    bf16_weights = gpu.store_matmul_weights_bf16(encoder.model, device, _opt(a, "weight_dtype"))  # before LoRA
     add_lora(encoder, a.lora_r, a.lora_alpha, a.lora_dropout)
+    for n, p in encoder.model.named_parameters():   # trainable adapters in fp32, whatever the base dtype
+        if p.requires_grad:
+            p.data = p.data.float()
+    grad_ckpt = _opt(a, "grad_checkpointing")
+    grad_ckpt = device.type == "cuda" if grad_ckpt is None else grad_ckpt
+    if grad_ckpt and not gpu.enable_grad_checkpointing(encoder.model):
+        print("  (gradient checkpointing not available for this backbone)")
+        grad_ckpt = False
     model = Regressor(encoder, len(genes)).to(device)
     n_train = sum(p.numel() for p in model.parameters() if p.requires_grad)
-    print(f"[finetune] {task}/{encoder_name} fold {fold} seed {seed}: trainable {n_train/1e6:.2f}M, val={val_mode}")
+    print(f"[finetune] {task}/{encoder_name} fold {fold} seed {seed}: trainable {n_train/1e6:.2f}M, val={val_mode}"
+          f"{', bf16 frozen weights' if bf16_weights else ''}{', grad checkpointing' if grad_ckpt else ''}")
+
+    ckpt = None
+    if _opt(a, "resume") and ckpt_path.exists():
+        ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=True)
+        if ckpt.get("fingerprint") != _fingerprint(a):
+            print(f"  checkpoint {ckpt_path.name} was made with other settings: starting this fold afresh")
+            ckpt = None
 
     def ds(df, idx_map, transform):
         return ConcatDataset([SpotDataset(task_dir / r.patches_path, z[r.sample_id], transform, idx_map.get(r.sample_id))
@@ -191,7 +273,7 @@ def run_fold(task: str, encoder_name: str, fold: int, a, seed: int | None = None
     fit_ds = ds(fit_df, fit_idx, encoder.make_train_transform(a.color_aug))
     val_ds = ds(val_df, val_idx, encoder.transform)
     init_info = {}
-    if a.head_init == "ridge":
+    if a.head_init == "ridge" and ckpt is None:
         init_info = init_head_from_ridge(model, ds(fit_df, fit_idx, encoder.transform), val_ds, device, a, seed)
         print(f"  LP-FT head init: {init_info}")
 
@@ -212,30 +294,73 @@ def run_fold(task: str, encoder_name: str, fold: int, a, seed: int | None = None
     sched = torch.optim.lr_scheduler.LambdaLR(
         opt, lambda s: min(1.0, (s + 1) / warm) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / total))))
 
-    # epoch -1 = the starting point (ridge-initialised head on frozen features), so fine-tuning
-    # is only kept if it beats LP on the validation patient
-    pv, yv = predict(model, val_dl, device)
-    best = float(np.nanmean(pearson_per_gene(yv, pv)))
-    best_state, history = trainable_state(model), [{"epoch": -1, "train_loss": np.nan, "val_pearson": best}]
-    for ep in range(a.epochs):
+    if ckpt is None:
+        # epoch -1 = the starting point (ridge-initialised head on frozen features), so fine-tuning
+        # is only kept if it beats LP on the validation patient
+        pv, yv = predict(model, val_dl, device)
+        best = float(np.nanmean(pearson_per_gene(yv, pv)))
+        best_state, history = trainable_state(model), [{"epoch": -1, "train_loss": np.nan, "val_pearson": best}]
+        start_ep = 0
+    else:
+        model.load_state_dict(ckpt["state"], strict=False)
+        opt.load_state_dict(ckpt["opt"])
+        sched.load_state_dict(ckpt["sched"])
+        best, best_state, history = ckpt["best"], ckpt["best_state"], ckpt["history"]
+        init_info, start_ep = ckpt["init_info"], ckpt["epoch"] + 1
+        print(f"  resumed from {ckpt_path.name}: epochs 0-{ckpt['epoch']} done, best val r {best:.4f}")
+
+    # micro-batches: gradients of a.batch_size spots are accumulated over chunks that fit in memory
+    micro = _opt(a, "micro_batch_size") or a.batch_size
+    if start_ep < a.epochs:
+        micro = min(micro, a.batch_size)
+        if not _opt(a, "micro_batch_size"):
+            micro = find_micro_batch(model, lora_params + head_params, device, micro)
+        if micro < a.batch_size:
+            print(f"  micro-batch {micro} x {math.ceil(a.batch_size / micro)} accumulation steps = batch {a.batch_size}")
+
+    def train_step(x, y) -> float:
+        nonlocal micro
+        while True:
+            try:
+                opt.zero_grad(set_to_none=True)
+                total_loss = 0.0
+                for xs, ys in zip(x.split(micro), y.split(micro)):
+                    with torch.autocast(device.type, dtype=torch.bfloat16, enabled=device.type == "cuda"):
+                        loss = nn.functional.mse_loss(model(xs).float(), ys) * (len(xs) / len(x))
+                    loss.backward()
+                    total_loss += loss.item()
+                return total_loss
+            except RuntimeError as e:
+                if not gpu.is_oom(e) or micro == 1:
+                    raise
+                loss = None
+                opt.zero_grad(set_to_none=True)
+                gpu.free()
+                micro = max(1, micro // 2)
+                print(f"  out of memory: micro-batch reduced to {micro}")
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for ep in range(start_ep, a.epochs):
+        # reseed per epoch: a resumed run draws the same batches and augmentations as an uninterrupted one
+        torch.manual_seed(seed * 1000 + ep)
+        g.manual_seed(seed * 1000 + ep)
         model.train()
         t0, losses = time.time(), []
         for x, y in fit_dl:
             x, y = x.to(device, non_blocking=True), y.to(device, non_blocking=True)
-            with torch.autocast(device.type, dtype=torch.bfloat16, enabled=device.type == "cuda"):
-                loss = nn.functional.mse_loss(model(x).float(), y)
-            opt.zero_grad(set_to_none=True)
-            loss.backward()
+            losses.append(train_step(x, y))
             torch.nn.utils.clip_grad_norm_(lora_params + head_params, 1.0)
             opt.step()
             sched.step()
-            losses.append(loss.item())
         pv, yv = predict(model, val_dl, device)
         val_r = float(np.nanmean(pearson_per_gene(yv, pv)))
         history.append({"epoch": ep, "train_loss": float(np.mean(losses)), "val_pearson": val_r})
         print(f"  epoch {ep}: loss {np.mean(losses):.4f}  val r {val_r:.4f}  ({time.time() - t0:.0f}s)")
         if not np.isnan(val_r) and (np.isnan(best) or val_r > best):
             best, best_state = val_r, trainable_state(model)
+        gpu.save_atomic({"fingerprint": _fingerprint(a), "epoch": ep, "state": trainable_state(model),
+                         "opt": opt.state_dict(), "sched": sched.state_dict(), "best": float(best),
+                         "best_state": best_state, "history": history, "init_info": init_info}, ckpt_path)
     best_epoch = int(pd.DataFrame(history).set_index("epoch").val_pearson.idxmax()) if not np.isnan(best) else -1
     model.load_state_dict(best_state, strict=False)
 
@@ -252,8 +377,6 @@ def run_fold(task: str, encoder_name: str, fold: int, a, seed: int | None = None
     pp, _ = fit_predict_hest(ftr, ytr * sd + mu, ft)
     m_probe = all_metrics(yt_log, pp, slides)
 
-    out_dir = Path(a.results_root) / task / encoder_name / run_tag(a) / f"seed{seed}" / f"fold{fold}"
-    out_dir.mkdir(parents=True, exist_ok=True)
     per_gene = pd.concat([pd.DataFrame({"gene": genes}), m_head.add_prefix("head_"), m_probe.add_prefix("probe_")], axis=1)
     per_gene.to_csv(out_dir / "per_gene.csv", index=False)
     pd.DataFrame(history).to_csv(out_dir / "history.csv", index=False)
@@ -266,6 +389,7 @@ def run_fold(task: str, encoder_name: str, fold: int, a, seed: int | None = None
            "args": {k: v for k, v in vars(a).items() if isinstance(v, (int, float, str, bool, type(None)))}}
     res["test_pearson_head"], res["test_pearson_probe"] = res["test_head_pearson"], res["test_probe_pearson"]
     (out_dir / "summary.json").write_text(json.dumps(res, indent=2))
+    ckpt_path.unlink(missing_ok=True)   # the fold is finished; summary.json now marks it as done
     print(f"[finetune] fold {fold} seed {seed}: test r head={res['test_pearson_head']:.4f} "
           f"probe={res['test_pearson_probe']:.4f} (best epoch {best_epoch})")
     del model, encoder
@@ -318,7 +442,16 @@ def main() -> None:
     p.add_argument("--num-workers", type=int, default=8)
     p.add_argument("--seed", type=int, default=1, help="Used only by run_fold when called directly")
     p.add_argument("--save-adapter", action="store_true")
+    p.add_argument("--micro-batch-size", type=int, default=0,
+                   help="Spots per forward/backward pass; 0 = largest that fits (gradients accumulate to --batch-size)")
+    p.add_argument("--grad-checkpointing", action=argparse.BooleanOptionalAction, default=None,
+                   help="Activation checkpointing in the backbone (default: on with CUDA)")
+    p.add_argument("--weight-dtype", choices=["auto", "fp32", "bf16"], default="auto",
+                   help="auto = frozen Linear/Conv weights in bf16 on CUDA (same numbers under autocast)")
+    p.add_argument("--no-resume", dest="resume", action="store_false",
+                   help="Ignore finished folds and checkpoints and train from scratch")
     a = p.parse_args()
+    gpu.setup()
 
     folds = a.folds if a.folds is not None else list_folds(Path(a.data_root) / a.task)
     results = [run_fold(a.task, a.encoder, k, a, seed=s) for s in a.seeds for k in folds]

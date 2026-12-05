@@ -8,6 +8,11 @@ __pycache__/
 data/
 embeddings/
 results/
+embeddings_smoke/
+results_smoke/
+
+# notebook checkpoints
+.ipynb_checkpoints/
 
 # Word lock files
 ~$*.docx
